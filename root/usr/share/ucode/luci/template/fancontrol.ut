@@ -417,9 +417,13 @@
         <div class="st-main">
             <div class="card-h" style="margin-bottom:10px">
                 <div class="card-t">状态</div>
-                <div style="display:flex;align-items:center;gap:10px">
+                <div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px">
                     <span class="pill ramp" id="rampPill" style="display:none"><i></i>渐入</span>
-                    <span class="pill stop" id="rulePill"><i></i>常规</span>
+                    <div style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">
+                        <label class="sw"><input type="checkbox" id="pluginControl" aria-label="启用插件控制" checked onchange="setMode(this.checked ? 'auto' : 'system')"><span class="sw-i"></span></label>
+                        <span class="pill stop"><i></i><span id="controlLabel">插件控制</span></span>
+                    </div>
+                    <span class="pill stop" id="rulePill" style="display:none"></span>
                     <div class="card-s" id="updAt"></div>
                 </div>
             </div>
@@ -467,8 +471,8 @@
     <div class="grid2">
     <div>
         <div class="card">
-            <div class="card-h">
-                <div class="card-t">模式</div>
+            <div class="card-h" id="pluginModes">
+                <div class="card-t">插件模式</div>
                 <div class="seg" id="modeSeg">
                     <button data-m="auto" onclick="setMode('auto')">自动挡位</button>
                     <button data-m="auto_curve" onclick="setMode('auto_curve')">自动曲线</button>
@@ -543,11 +547,11 @@
 // 首屏默认值。真实配置由 fetch(dataUrl) 拿到的 config 经 mergeConfig() 覆盖，
 // 这里只是避免首屏空白 —— 因此不依赖服务端模板注入（uci.get/join/url 在
 // ucode 的 template 渲染里拿不到完整作用域，会导致 500）。
-var INIT = {mode:'auto', manual_speed:128, auto_temp_low:70, auto_temp_mid:80, auto_temp_high:90,
+var INIT = {mode:'auto', manual_speed:128, auto_temp_low:70, auto_temp_mid:90, auto_temp_high:100,
             auto_pwm_low:51, auto_pwm_mid:128, auto_pwm_high:204, auto_hyst:3,
-            min_temp:40, max_temp:70, min_speed:50, max_speed:255, interval:1,
+            min_temp:70, max_temp:100, min_speed:51, max_speed:255, interval:1,
             night_enabled:0, night_start:'23:00', night_end:'07:00', night_speed:0, ramp_up:30,
-            guard_enabled:1, guard_temp:90, guard_exit:80, guard_speed:178, temp_smooth:5};
+            guard_enabled:1, guard_temp:100, guard_exit:90, guard_speed:178, temp_smooth:5};
 var dataUrl = '{{ dispatcher.build_url("admin", "system", "fancontrol", "data") }}';
 var saveUrl = '{{ dispatcher.build_url("admin", "system", "fancontrol", "save") }}';
 // 【两级刷新率】慢档完全跟随固件的 interval 配置，不再硬钳下限。
@@ -646,7 +650,7 @@ var ROWS = {
         {k:'auto_pwm_high', lb:'高速 PWM', sub:'高温以上占空比', pct:1, step:5, lo:0, hi:100}
     ],
     curve: [
-        {k:'min_temp',   lb:'起始温度', sub:'低于此温度保持起始 PWM', unit:' ℃', step:1, lo:20, hi:100},
+        {k:'min_temp',   lb:'起始温度', sub:'低于此温度停转', unit:' ℃', step:1, lo:20, hi:100},
         {k:'max_temp',   lb:'满速温度', sub:'达到后保持满速 PWM',     unit:' ℃', step:1, lo:30, hi:110},
         {k:'min_speed',  lb:'起始 PWM', sub:'起始温度时的占空比', pct:1, step:5, lo:0, hi:100},
         {k:'max_speed',  lb:'满速 PWM', sub:'满速温度时的占空比', pct:1, step:5, lo:0, hi:100}
@@ -809,6 +813,10 @@ document.getElementById('fc').addEventListener('focusout', function(e){
 /* ---------- 模式 ---------- */
 function syncModeUI(){
     var m = CFG.mode;
+    var systemMode = (m === 'system');
+    $('controlLabel').textContent = systemMode ? '系统控制' : '插件控制';
+    $('pluginControl').checked = !systemMode;
+    $('pluginModes').style.display = systemMode ? 'none' : '';
     var segs = document.querySelectorAll('#modeSeg button');
     for(var i = 0; i < segs.length; i++) segs[i].classList.toggle('active', segs[i].dataset.m === m);
     $('panel-auto').classList.toggle('show', m === 'auto');
@@ -978,7 +986,7 @@ function currentAutoPct(){
     var t = lastTemp;
     if(!t) return null;
     var f = function(k, d){ var v = parseInt(CFG[k], 10); return isNaN(v) ? d : v; };
-    var lo = f('auto_temp_low', 70), mid = f('auto_temp_mid', 80), hi = f('auto_temp_high', 90);
+    var lo = f('auto_temp_low', 70), mid = f('auto_temp_mid', 90), hi = f('auto_temp_high', 100);
     var hyst = f('auto_hyst', 3);
     if(hyst < 0) hyst = 0;
     var stop = (lastPwm > 0) ? (lo - hyst) : lo;
@@ -1017,9 +1025,9 @@ function currentCurvePct(){
     var t = lastTemp;
     if(!t) return null;
     var f = function(k, d){ var v = parseInt(CFG[k], 10); return isNaN(v) ? d : v; };
-    var mn = f('min_temp', 40), mx = f('max_temp', 70);
-    var s0 = f('min_speed', 50), s1 = f('max_speed', 255);
-    if(t <= mn) return raw2pct(s0);
+    var mn = f('min_temp', 70), mx = f('max_temp', 100);
+    var s0 = f('min_speed', 51), s1 = f('max_speed', 255);
+    if(t < mn) return 0;
     if(t >= mx) return raw2pct(s1);
     if(mx === mn) return raw2pct(s1);
     return raw2pct(s0 + (s1 - s0) * (t - mn) / (mx - mn));
@@ -1277,11 +1285,11 @@ function updateStatus(now, svc){
     if(historyData.length){
         var lr = historyData[historyData.length - 1];
         if(lr.guard_active === '1' && CFG.mode !== 'system'){
-            rp.className = 'pill guard'; rp.innerHTML = '<i></i>温度守护';
+            rp.style.display = ''; rp.className = 'pill guard'; rp.innerHTML = '<i></i>温度守护';
         } else if(lr.in_night === '1' && CFG.mode !== 'system'){
-            rp.className = 'pill night'; rp.innerHTML = '<i></i>夜间静音';
+            rp.style.display = ''; rp.className = 'pill night'; rp.innerHTML = '<i></i>夜间静音';
         } else {
-            rp.className = 'pill stop'; rp.innerHTML = '<i></i>常规';
+            rp.style.display = 'none';
         }
     }
 
@@ -1377,7 +1385,8 @@ function drawCurve(){
         pts += ' L' + X(x1).toFixed(1) + ' ' + Y(CFG.auto_pwm_high).toFixed(1);
     } else if(m === 'auto_curve'){
         var mn = CFG.min_temp, mx = CFG.max_temp;
-        pts = 'M' + X(x0).toFixed(1) + ' ' + Y(CFG.min_speed).toFixed(1);
+        pts = 'M' + X(x0).toFixed(1) + ' ' + Y(0).toFixed(1);
+        pts += ' L' + X(mn).toFixed(1) + ' ' + Y(0).toFixed(1);
         pts += ' L' + X(mn).toFixed(1) + ' ' + Y(CFG.min_speed).toFixed(1);
         pts += ' L' + X(mx).toFixed(1) + ' ' + Y(CFG.max_speed).toFixed(1);
         pts += ' L' + X(x1).toFixed(1) + ' ' + Y(CFG.max_speed).toFixed(1);
@@ -1440,7 +1449,7 @@ function drawCurve(){
         lastTemp.toFixed(0) + '°</text>';
 
     $('curveHint').textContent = m === 'auto' ? '台阶曲线：低于起转温度停转，各区间占空比恒定。'
-        : m === 'auto_curve' ? '线性曲线：温度在起始与满速之间时占空比线性上升。'
+        : m === 'auto_curve' ? '线性曲线：低于起始温度停转，达到后按曲线升速。'
         : m === 'manual' ? '手动模式：占空比固定。' : '系统控制：由内核 thermal 框架调速。';
 }
 

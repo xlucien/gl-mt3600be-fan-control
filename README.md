@@ -69,6 +69,18 @@
 
 ---
 
+## 25.12 APK 默认设置
+
+全新安装后，LuCI「系统 → 风扇控制」默认开启**插件控制**，使用**自动曲线**。低于 70 °C 停转，达到 70 °C 以 20% PWM 起转，到 100 °C 升至满速。温度守护在 100 °C 触发、降到 90 °C 退出。已有配置随升级保留。
+
+顶部状态区可切换控制方式。关闭开关并点「保存并生效」后显示「系统控制」，风扇交还 OpenWrt 内核温控。
+
+从 Releases 下载 APK，上传到路由器的 /tmp，然后运行：
+
+```sh
+apk add --allow-untrusted /tmp/luci-app-fancontrol-mt3600be-3.19-r2.apk
+```
+
 ## 安装
 
 ### 方式一：直接拷贝（最简单）
@@ -89,7 +101,7 @@ chmod +x /usr/libexec/fancontrol-loop
 rm -f /tmp/luci-modulecache/* /tmp/luci-indexcache
 ```
 
-### 方式二：编译 ipk
+### 方式二：用 SDK 编译 APK
 
 把**本仓库整个目录**放进 OpenWrt/ImmortalWrt SDK 的 `package/` 目录（目录名随意，建议保持 `luci-app-fancontrol`）：
 
@@ -98,7 +110,7 @@ git clone https://github.com/xlucien/gl-mt3600be-fan-control.git package/luci-ap
 make package/luci-app-fancontrol/compile V=s
 ```
 
-产物在 `bin/packages/*/base/luci-app-fancontrol_*.ipk`。
+ImmortalWrt 25.12 的产物是 `bin/packages/` 下的 `luci-app-fancontrol-*.apk`。
 
 ---
 

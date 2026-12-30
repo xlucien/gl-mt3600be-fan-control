@@ -251,21 +251,21 @@ function action_save() {
 	let specs = [
 		['manual_speed', 0, 255, 128],
 		['auto_temp_low', 20, 100, 70],
-		['auto_temp_mid', 20, 110, 80],
-		['auto_temp_high', 30, 120, 90],
+		['auto_temp_mid', 20, 110, 90],
+		['auto_temp_high', 30, 120, 100],
 		['auto_pwm_low', 0, 255, 51],
 		['auto_pwm_mid', 0, 255, 128],
 		['auto_pwm_high', 0, 255, 204],
 		// 起转回差（℃）：起转后要低于「auto_temp_low − auto_hyst」才停转。
 		// 0 = 无回差（到点即停）。上限 20 是怕回差过大把起转温度整体拖得太低。
 		['auto_hyst', 0, 20, 3],
-		['min_temp', 20, 100, 40],
-		['max_temp', 30, 110, 70],
-		['min_speed', 0, 255, 50],
+		['min_temp', 20, 100, 70],
+		['max_temp', 30, 110, 100],
+		['min_speed', 0, 255, 51],
 		['max_speed', 0, 255, 255],
 		['night_speed', 0, 255, 0],
-		['guard_temp', 40, 120, 90],
-		['guard_exit', 30, 120, 80],
+		['guard_temp', 40, 120, 100],
+		['guard_exit', 30, 120, 90],
 		['guard_speed', 0, 255, 178],
 		['ramp_up', 0, 120, 30],
 		// 控制温度平滑窗口（秒）。0 = 关闭平滑。

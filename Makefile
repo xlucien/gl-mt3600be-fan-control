@@ -11,7 +11,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-fancontrol
 PKG_VERSION:=3.19
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=Louis
@@ -20,7 +20,7 @@ LUCI_TITLE:=Fan Control for GL.iNet GL-MT3600BE
 LUCI_DESCRIPTION:=PWM fan control with auto/curve/manual modes, night quiet window, \
 	thermal guard with hysteresis, and time-scaled soft ramp. \
 	ucode controller + template, LuCI theme chrome included; no Lua required.
-LUCI_DEPENDS:=+luci-base
+LUCI_DEPENDS:=+luci-base +kmod-hwmon-pwmfan
 LUCI_PKGARCH:=all
 
 include $(TOPDIR)/feeds/luci/luci.mk

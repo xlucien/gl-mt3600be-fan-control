@@ -327,15 +327,15 @@ interval=$(get_config interval 1)
 mode=$(get_config mode auto)
 manual_speed=$(get_config manual_speed 128)
 auto_temp_low=$(get_config auto_temp_low 70)
-auto_temp_mid=$(get_config auto_temp_mid 80)
-auto_temp_high=$(get_config auto_temp_high 90)
+auto_temp_mid=$(get_config auto_temp_mid 90)
+auto_temp_high=$(get_config auto_temp_high 100)
 auto_pwm_low=$(get_config auto_pwm_low 51)
 auto_pwm_mid=$(get_config auto_pwm_mid 128)
 auto_pwm_high=$(get_config auto_pwm_high 204)
 auto_hyst=$(get_config auto_hyst 3)
-min_temp=$(get_config min_temp 40)
-max_temp=$(get_config max_temp 70)
-min_speed=$(get_config min_speed 50)
+min_temp=$(get_config min_temp 70)
+max_temp=$(get_config max_temp 100)
+min_speed=$(get_config min_speed 51)
 max_speed=$(get_config max_speed 255)
 history_size=$(get_config history_size 60)
 
@@ -395,23 +395,23 @@ while true; do
         mode=$(get_config mode auto)
         manual_speed=$(get_config manual_speed 128)
         auto_temp_low=$(get_config auto_temp_low 70)
-        auto_temp_mid=$(get_config auto_temp_mid 80)
-        auto_temp_high=$(get_config auto_temp_high 90)
+        auto_temp_mid=$(get_config auto_temp_mid 90)
+        auto_temp_high=$(get_config auto_temp_high 100)
         auto_pwm_low=$(get_config auto_pwm_low 51)
         auto_pwm_mid=$(get_config auto_pwm_mid 128)
         auto_pwm_high=$(get_config auto_pwm_high 204)
         auto_hyst=$(get_config auto_hyst 3)
-        min_temp=$(get_config min_temp 40)
-        max_temp=$(get_config max_temp 70)
-        min_speed=$(get_config min_speed 50)
+        min_temp=$(get_config min_temp 70)
+        max_temp=$(get_config max_temp 100)
+        min_speed=$(get_config min_speed 51)
         max_speed=$(get_config max_speed 255)
         night_enabled=$(get_config night_enabled 0)
         night_start=$(get_config night_start 23:00)
         night_end=$(get_config night_end 07:00)
         night_speed=$(get_config night_speed 0)
         guard_enabled=$(get_config guard_enabled 1)
-        guard_temp=$(get_config guard_temp 90)
-        guard_exit=$(get_config guard_exit 80)
+        guard_temp=$(get_config guard_temp 100)
+        guard_exit=$(get_config guard_exit 90)
         guard_speed=$(get_config guard_speed 178)
         ramp_up=$(get_config ramp_up 30)
         # 控制温度的平滑窗口（秒）。0 = 关闭平滑。
@@ -558,12 +558,12 @@ while true; do
             speed=$(awk -v t="$control_temp_c" -v mn="$min_temp" -v mx="$max_temp" \
                          -v ms="$min_speed" -v xs="$max_speed" \
                 'BEGIN {
-                    if (t+0 <= mn+0) sp = ms;
+                    if (t+0 < mn+0) sp = 0;
                     else if (t+0 >= mx+0) sp = xs;
                     else sp = ms + (xs - ms) * (t - mn) / (mx - mn);
                     printf "%d", sp;
                 }')
-            [ -z "$speed" ] && speed=$min_speed
+            [ -z "$speed" ] && speed=0
             [ "$speed" -lt 0 ] && speed=0
             [ "$speed" -gt 255 ] && speed=255
             target_speed=$speed
